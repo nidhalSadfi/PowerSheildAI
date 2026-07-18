@@ -1,0 +1,547 @@
+<title>PowerShield — Factory Telemetry Map</title>
+<style>
+  :root {
+    --bg: #e9edf1; --panel: #ffffff; --panel-2: #f3f6f9; --border: #d3dae2;
+    --ink: #182231; --ink-2: #5a6779; --ink-3: #8794a6;
+    --accent: #0d7d86; --accent-soft: #0d7d8618;
+    --ok: #1f9d63; --warn: #c6871c; --crit: #d23b52; --gen: #3273d6; --off: #9aa6b5;
+    --ok-soft:#1f9d6318; --warn-soft:#c6871c18; --crit-soft:#d23b5218; --gen-soft:#3273d618;
+    --shadow: 0 1px 2px #0b1a2e10, 0 6px 18px #0b1a2e0d;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1218; --panel: #151d26; --panel-2: #1b2530; --border: #2a3644;
+      --ink: #e7edf4; --ink-2: #97a5b7; --ink-3: #6d7d90;
+      --accent: #2fcbd4; --accent-soft: #2fcbd41f;
+      --ok:#33b87c; --warn:#e0a63b; --crit:#ef5f72; --gen:#5b9bf0; --off:#5c6b7c;
+      --ok-soft:#33b87c1f; --warn-soft:#e0a63b1f; --crit-soft:#ef5f721f; --gen-soft:#5b9bf01f;
+      --shadow: 0 1px 2px #00000040, 0 8px 24px #00000030;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0d1218; --panel:#151d26; --panel-2:#1b2530; --border:#2a3644;
+    --ink:#e7edf4; --ink-2:#97a5b7; --ink-3:#6d7d90;
+    --accent:#2fcbd4; --accent-soft:#2fcbd41f;
+    --ok:#33b87c; --warn:#e0a63b; --crit:#ef5f72; --gen:#5b9bf0; --off:#5c6b7c;
+    --ok-soft:#33b87c1f; --warn-soft:#e0a63b1f; --crit-soft:#ef5f721f; --gen-soft:#5b9bf01f;
+    --shadow:0 1px 2px #00000040, 0 8px 24px #00000030;
+  }
+  :root[data-theme="light"] {
+    --bg:#e9edf1; --panel:#ffffff; --panel-2:#f3f6f9; --border:#d3dae2;
+    --ink:#182231; --ink-2:#5a6779; --ink-3:#8794a6;
+    --accent:#0d7d86; --accent-soft:#0d7d8618;
+    --ok:#1f9d63; --warn:#c6871c; --crit:#d23b52; --gen:#3273d6; --off:#9aa6b5;
+    --ok-soft:#1f9d6318; --warn-soft:#c6871c18; --crit-soft:#d23b5218; --gen-soft:#3273d618;
+    --shadow:0 1px 2px #0b1a2e10, 0 6px 18px #0b1a2e0d;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans);
+         -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; }
+
+  .lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em;
+         text-transform: uppercase; color: var(--ink-3); }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between;
+           gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .title h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; text-wrap: balance; }
+  .title p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; max-width: 60ch; }
+  .title .dot { display:inline-block; width:8px; height:8px; border-radius:50%;
+                background:var(--accent); margin-right:7px; vertical-align:middle; }
+  .toolbar { display: flex; gap: 8px; align-items: center; }
+  button { font-family: var(--sans); cursor: pointer; }
+  .btn { background: var(--panel); border: 1px solid var(--border); color: var(--ink);
+         border-radius: 8px; padding: 7px 12px; font-size: 12.5px; box-shadow: var(--shadow);
+         display:inline-flex; gap:7px; align-items:center; }
+  .btn:hover { border-color: var(--accent); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .bus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+          padding: 14px 15px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .tile .cap { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .tile .big { font-family: var(--mono); font-variant-numeric: tabular-nums;
+               font-size: 30px; line-height: 1.05; margin-top: 8px; letter-spacing: -.02em; }
+  .tile .big small { font-size: 14px; color: var(--ink-2); font-weight: 400; margin-left: 3px; }
+  .tile .sub { color: var(--ink-2); font-size: 12px; margin-top: 4px; }
+  .stripe { position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--off); }
+
+  .badge { font-family: var(--mono); font-size: 10px; letter-spacing:.08em; text-transform:uppercase;
+           padding: 3px 7px; border-radius: 999px; border:1px solid transparent; white-space:nowrap; }
+  .b-ok   { color: var(--ok);   background: var(--ok-soft);   border-color: var(--ok); }
+  .b-warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn); }
+  .b-crit { color: var(--crit); background: var(--crit-soft); border-color: var(--crit); }
+  .b-gen  { color: var(--gen);  background: var(--gen-soft);  border-color: var(--gen); }
+  .b-off  { color: var(--off);  background: transparent;      border-color: var(--off); }
+
+  .panelbox { background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+              box-shadow: var(--shadow); padding: 16px; }
+  .controls { margin-bottom: 16px; }
+  .controls .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .scen { display:flex; gap:8px; flex-wrap:wrap; margin: 4px 0 14px; }
+  .pill { border:1px solid var(--border); background: var(--panel-2); color: var(--ink-2);
+          border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-family: var(--mono);
+          letter-spacing:.02em; }
+  .pill:hover { border-color: var(--accent); color: var(--ink); }
+  .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent);
+          color: #fff; box-shadow: 0 2px 10px var(--accent-soft); }
+
+  .sliders { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 6px; }
+  .slider .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px; }
+  .slider .val { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; }
+  input[type="range"] { width:100%; accent-color: var(--accent); cursor: pointer; height: 22px; }
+  input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
+  .slider.dim .hint { color: var(--warn); }
+  .hint { font-size: 11px; color: var(--ink-3); margin-top: 5px; min-height: 14px; }
+
+  .machines { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .mcard { background: var(--panel); border:1px solid var(--border); border-radius: 12px;
+           box-shadow: var(--shadow); padding: 0; overflow:hidden; cursor:pointer; text-align:left;
+           color:inherit; position:relative; transition: border-color .15s, transform .15s; }
+  .mcard:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .mcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mcard[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+  .mcard-head { display:flex; align-items:center; gap:10px; padding: 12px 13px 10px;
+                border-bottom:1px solid var(--border); }
+  .mcard-head .name { font-weight: 600; font-size: 13.5px; }
+  .mcard-head .mid { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+  .mono-tag { margin-left:auto; }
+  .sensors { display:grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+  .sensor { background: var(--panel); padding: 9px 12px; }
+  .sensor.full { grid-column: 1 / -1; }
+  .sensor .k { display:flex; align-items:center; gap:6px; }
+  .sensor .k .sd { width:7px; height:7px; border-radius:50%; background:var(--off); flex:none; }
+  .sensor .v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px;
+               margin-top: 3px; letter-spacing:-.01em; }
+  .sensor .v small { font-size: 11px; color: var(--ink-2); margin-left:2px; }
+  .cstripe { height:3px; background:var(--off); }
+
+  .lower { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  @media (max-width: 900px) {
+    .bus { grid-template-columns: repeat(2,1fr); }
+    .machines { grid-template-columns: repeat(2,1fr); }
+    .sliders { grid-template-columns: 1fr; }
+    .lower { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .bus, .machines { grid-template-columns: 1fr; }
+  }
+
+  h2.sec { font-size: 12px; margin: 0 0 12px; letter-spacing:.1em; text-transform:uppercase;
+           color: var(--ink-3); font-family: var(--mono); }
+  pre.json { margin:0; background: var(--panel-2); border:1px solid var(--border); border-radius:10px;
+             padding: 13px 14px; font-family: var(--mono); font-size: 12.5px; line-height:1.6;
+             overflow-x:auto; color: var(--ink); }
+  .jk { color: var(--ink-3); } .jn { color: var(--accent); } .js { color: var(--ok); }
+  .jb { color: var(--gen); }
+
+  .hw { display:flex; flex-direction:column; gap:14px; }
+  .hwrow { display:flex; gap:9px; flex-wrap:wrap; }
+  .chip { border:1px solid var(--border); border-radius:9px; padding:8px 11px; background:var(--panel-2);
+          font-size:12px; display:flex; flex-direction:column; gap:2px; min-width: 92px; }
+  .chip .pin { font-family:var(--mono); font-size:10px; color:var(--ink-3); }
+  .leds { display:flex; gap:16px; }
+  .led { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:10.5px;
+         font-family:var(--mono); color:var(--ink-3); text-transform:uppercase; letter-spacing:.06em; }
+  .led .bulb { width:20px; height:20px; border-radius:50%; border:1px solid var(--border);
+               background: var(--panel-2); transition: box-shadow .2s, background .2s; }
+  .led.on[data-c="g"] .bulb { background: var(--ok);   box-shadow: 0 0 12px var(--ok); }
+  .led.on[data-c="y"] .bulb { background: var(--warn); box-shadow: 0 0 12px var(--warn); }
+  .led.on[data-c="r"] .bulb { background: var(--crit); box-shadow: 0 0 12px var(--crit); }
+  .led.on[data-c="b"] .bulb { background: var(--gen);  box-shadow: 0 0 12px var(--gen); }
+
+  .flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .flow .node { font-family:var(--mono); font-size:11px; padding:6px 10px; border:1px solid var(--border);
+                border-radius:8px; background:var(--panel-2); }
+  .flow .node.hi { border-color: var(--accent); color: var(--accent); }
+  .flow .ar { color: var(--ink-3); }
+  .note { font-size:12px; color:var(--ink-2); line-height:1.55; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1><span class="dot"></span>PowerShield · Factory Telemetry Map</h1>
+      <p>Exactly what the Wokwi <span class="num">esp32-compressor-b</span> node reports for every
+         machine, sensor, the generator, and the power grid — mirroring the firmware. Pick a scenario
+         and move the pots; watch what gets POSTed.</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="playBtn" aria-label="Pause live updates">⏸ Live</button>
+      <button class="btn" id="themeBtn" aria-label="Toggle theme">◑ Theme</button>
+    </div>
+  </header>
+
+  <!-- POWER BUS -->
+  <section class="bus" aria-label="Power bus and generator">
+    <div class="tile" id="t-grid">
+      <div class="stripe"></div>
+      <div class="cap"><span class="lbl">Power grid</span><span class="badge b-off" id="grid-badge">—</span></div>
+      <div class="big"><span id="grid-v">0</span><small>V</small></div>
+      <div class="sub">Shared bus feeding all 6 machines</div>
+    </div>
+    <div class="tile" id="t-gen">
+      <div class="stripe"></div>
+      <div class="cap"><span class="lbl">Backup generator</span><span class="badge b-off" id="gen-badge">OFF</span></div>
+      <div class="big" id="gen-state">Standby</div>
+      <div class="sub"><span class="num">180</span> kW capacity · <span id="gen-note">not fueled — on/off mode</span></div>
+    </div>
+    <div class="tile" id="t-power">
+      <div class="stripe"></div>
+      <div class="cap"><span class="lbl">Factory power state</span><span class="badge b-ok" id="power-badge">NORMAL</span></div>
+      <div class="big" id="power-state" style="font-size:20px;padding-top:6px">NORMAL</div>
+      <div class="sub" id="power-note">Grid healthy, all machines running</div>
+    </div>
+    <div class="tile" id="t-node">
+      <div class="stripe" style="background:var(--accent)"></div>
+      <div class="cap"><span class="lbl">Monitored node</span><span class="badge b-off" id="node-badge">compressor-b</span></div>
+      <div class="big" style="font-size:20px;padding-top:6px" id="node-scn">NORMAL</div>
+      <div class="sub" id="node-note">Bearing healthy</div>
+    </div>
+  </section>
+
+  <!-- CONTROLS -->
+  <section class="panelbox controls">
+    <div class="row" style="justify-content:space-between">
+      <h2 class="sec" style="margin:0">Scenario &nbsp;·&nbsp; operator selected (buttons / serial 0–6)</h2>
+      <div class="row" style="gap:6px">
+        <button class="btn" id="prevBtn" aria-label="Previous scenario">◀ Prev</button>
+        <button class="btn" id="nextBtn" aria-label="Next scenario">Next ▶</button>
+      </div>
+    </div>
+    <div class="scen" id="scenPills" role="group" aria-label="Scenario selection"></div>
+
+    <div class="sliders">
+      <div class="slider" id="s-grid">
+        <div class="top"><span class="lbl">Pot 1 · Grid voltage · GPIO34</span><span class="val" id="s-grid-v">400 V</span></div>
+        <input type="range" min="0" max="420" value="400" step="1" id="pot-grid" aria-label="Grid voltage potentiometer">
+        <div class="hint" id="s-grid-hint">Direct 0–420 V control in this scenario</div>
+      </div>
+      <div class="slider" id="s-vib">
+        <div class="top"><span class="lbl">Pot 2 · Comp-B vibration trim · GPIO35</span><span class="val" id="s-vib-v">+0.0</span></div>
+        <input type="range" min="0" max="100" value="0" step="1" id="pot-vib" aria-label="Compressor B vibration trim">
+        <div class="hint">Adds up to +8 mm/s on top of the scenario</div>
+      </div>
+      <div class="slider" id="s-temp">
+        <div class="top"><span class="lbl">Pot 3 · Comp-B temperature trim · GPIO32</span><span class="val" id="s-temp-v">+0.0</span></div>
+        <input type="range" min="0" max="100" value="0" step="1" id="pot-temp" aria-label="Compressor B temperature trim">
+        <div class="hint">Adds up to +45 °C on top of the scenario</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MACHINES -->
+  <section class="machines" id="machines" aria-label="Machines"></section>
+
+  <!-- LOWER -->
+  <section class="lower">
+    <div class="panelbox">
+      <h2 class="sec">POST /api/telemetry — <span id="payload-for" style="color:var(--accent)">compressor-b</span></h2>
+      <pre class="json" id="payload"></pre>
+      <p class="note" style="margin-top:12px" id="backend-says"></p>
+    </div>
+    <div class="panelbox hw">
+      <div>
+        <h2 class="sec">Wokwi hardware map</h2>
+        <div class="hwrow">
+          <div class="chip"><b>Pot 1</b><span class="pin">GPIO34</span>grid voltage</div>
+          <div class="chip"><b>Pot 2</b><span class="pin">GPIO35</span>comp-B vibration</div>
+          <div class="chip"><b>Pot 3</b><span class="pin">GPIO32</span>comp-B temp</div>
+          <div class="chip"><b>Btn NEXT</b><span class="pin">GPIO18</span>next scenario</div>
+          <div class="chip"><b>Btn PREV</b><span class="pin">GPIO19</span>prev scenario</div>
+        </div>
+      </div>
+      <div>
+        <h2 class="sec">Status LEDs</h2>
+        <div class="leds" id="leds">
+          <div class="led" data-c="g" id="led-g"><span class="bulb"></span>Healthy</div>
+          <div class="led" data-c="y" id="led-y"><span class="bulb"></span>Warn</div>
+          <div class="led" data-c="r" id="led-r"><span class="bulb"></span>Critical</div>
+          <div class="led" data-c="b" id="led-b"><span class="bulb"></span>Generator</div>
+        </div>
+      </div>
+      <div>
+        <h2 class="sec">Data flow</h2>
+        <div class="flow">
+          <span class="node hi">ESP32</span><span class="ar">→</span>
+          <span class="node">Gateway</span><span class="ar">→</span>
+          <span class="node">/api/telemetry</span><span class="ar">→</span>
+          <span class="node">Backend AI</span><span class="ar">→</span>
+          <span class="node">Dashboard</span>
+        </div>
+        <p class="note" style="margin-top:10px">This map runs the firmware's own scenario math in your
+          browser — it does not read the live backend. It shows exactly what the node <em>sends</em>;
+          the backend then computes health, anomaly, and the recovery plan.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- firmware-faithful model -------------------------------------------
+  const SCEN = [
+    {key:"NORMAL",  label:"NORMAL",  grid:"pot", temp:54, vib:2.1, cur:41, pres:8.0, powered:true,  gen:false, led:"g", note:"Grid healthy, all machines running", nodeNote:"Bearing healthy", backend:"Backend: normal operation, no anomaly, health ~100."},
+    {key:"EARLY_BEARING_DEGRADATION", label:"EARLY", grid:"pot", temp:65, vib:4.2, cur:44, pres:7.8, powered:true, gen:false, led:"y", note:"Grid healthy, Compressor B warming", nodeNote:"Vibration & temperature rising — below alarm", backend:"Backend: Isolation Forest starts flagging a subtle multivariable anomaly; health drifts down."},
+    {key:"ADVANCED_BEARING_DEGRADATION", label:"ADVANCED", grid:"pot", temp:82, vib:7.2, cur:50, pres:7.3, powered:true, gen:false, led:"r", note:"Grid healthy, Compressor B critical", nodeNote:"Vibration/temperature past critical bands", backend:"Backend: strong anomaly, bearing health low → INSPECTION_REQUIRED."},
+    {key:"UNDERVOLTAGE", label:"UNDERVOLTAGE", grid:310, temp:66, vib:3.5, cur:50, pres:7.7, powered:true, gen:false, led:"y", note:"Grid sagged below 340 V, machines still running", nodeNote:"Undervoltage stress, elevated current", backend:"Backend opens an UNDERVOLTAGE power event."},
+    {key:"OUTAGE", label:"OUTAGE", grid:1.5, temp:35, vib:0, cur:0, pres:6.0, powered:false, gen:false, led:"r", note:"Grid down — non-essential machines stopped", nodeNote:"Compressor B stopped", backend:"Backend records an OUTAGE; machines draw ~0."},
+    {key:"POWER_RESTORED", label:"POWER_RESTORED", grid:400, temp:45, vib:0, cur:0, pres:6.5, powered:false, gen:false, led:"y", note:"Grid back — machines await restart decision", nodeNote:"Stopped, awaiting restart decision", backend:"Backend: power restored; recovery plan decides what restarts."},
+    {key:"GENERATOR_MODE", label:"GENERATOR_MODE", grid:396, temp:45, vib:0, cur:0, pres:6.5, powered:false, gen:true, led:"b", note:"Running on the 180 kW backup generator", nodeNote:"Stopped — held for inspection", backend:"Backend: GENERATOR_MODE; 180 kW allocated by priority/dependency."}
+  ];
+  const MACHINES = [
+    {id:"compressor-b",      name:"Compressor B",      curLo:38,curHi:44, essential:false, isCompB:true,  thermal:true },
+    {id:"emergency-systems", name:"Emergency Systems", curLo:34,curHi:38, essential:true,  isCompB:false, thermal:false},
+    {id:"compressor-a",      name:"Compressor A",      curLo:38,curHi:44, essential:false, isCompB:false, thermal:true },
+    {id:"cold-storage-a",    name:"Cold Storage A",    curLo:60,curHi:66, essential:false, isCompB:false, thermal:false},
+    {id:"cold-storage-b",    name:"Cold Storage B",    curLo:60,curHi:66, essential:false, isCompB:false, thermal:false},
+    {id:"packaging-line",    name:"Packaging Line",    curLo:80,curHi:90, essential:false, isCompB:false, thermal:false}
+  ];
+
+  const state = { sc:0, gridPot:400, vibTrim:0, tempTrim:0, selected:"compressor-b", playing:true };
+  const rnd = (lo,hi)=>lo+Math.random()*(hi-lo);
+  const clamp=(v,lo,hi)=>v<lo?lo:(v>hi?hi:v);
+  const noise=s=>rnd(-s,s);
+
+  function gridVolt(sc){ return sc.grid==="pot" ? state.gridPot : sc.grid; }
+
+  function reading(m, sc){
+    const grid = gridVolt(sc);
+    const r = { thermal:m.thermal, running:true };
+    r.voltage = clamp(grid + noise(1.5), 0, 480);
+    if (m.isCompB){
+      r.current  = clamp(sc.cur + noise(0.5), 0, 120);
+      r.temp     = clamp(sc.temp + (state.tempTrim/100*45) + noise(0.3), 20, 105);
+      r.vib      = clamp(sc.vib  + (state.vibTrim/100*8)   + noise(0.06), 0, 12);
+      r.pressure = clamp(sc.pres + noise(0.05), 0, 12);
+      r.running  = sc.cur > 1;
+    } else {
+      const running = m.essential || sc.powered;
+      r.running = running;
+      const mult = sc.key==="UNDERVOLTAGE" ? 1.2 : 1.0;
+      r.current = running ? clamp(rnd(m.curLo,m.curHi)*mult,0,150) : rnd(0,0.2);
+      if (m.thermal){
+        r.temp = running ? rnd(50,58) : 40;
+        r.vib  = running ? rnd(1.8,2.5) : rnd(0,0.05);
+        r.pressure = rnd(7.8,8.2);
+      }
+    }
+    return r;
+  }
+
+  // severity per sensor -> "ok" | "warn" | "crit" | "off"
+  const sev = {
+    voltage:v=> v<10?"crit": v<340?"crit": v<390?"warn":"ok",
+    current:(v,m)=> v<1?"off": v>m.curHi*1.12?"warn":"ok",
+    temp:v=> v<70?"ok": v<85?"warn":"crit",
+    vib:v=> v<4.5?"ok": v<7?"warn":"crit",
+    pressure:v=> v>=7.5?"ok": v>=6?"warn":"crit"
+  };
+  const sevColor = { ok:"var(--ok)", warn:"var(--warn)", crit:"var(--crit)", off:"var(--off)" };
+  const worst = arr => arr.includes("crit")?"crit": arr.includes("warn")?"warn": arr.includes("ok")?"ok":"off";
+
+  // ---- build static DOM ---------------------------------------------------
+  const pills = document.getElementById("scenPills");
+  SCEN.forEach((s,i)=>{
+    const b=document.createElement("button");
+    b.className="pill"; b.textContent=(i)+" "+s.label; b.setAttribute("aria-pressed", i===0?"true":"false");
+    b.onclick=()=>selectScenario(i);
+    pills.appendChild(b);
+  });
+
+  const machinesEl = document.getElementById("machines");
+  const cardRefs = {};
+  MACHINES.forEach(m=>{
+    const card=document.createElement("button");
+    card.className="mcard"; card.setAttribute("aria-selected", m.id===state.selected?"true":"false");
+    card.onclick=()=>{ state.selected=m.id; syncSelected(); };
+    const thermalRows = m.thermal ? `
+        <div class="sensor"><div class="k"><span class="sd" data-s="temp"></span><span class="lbl">Motor temp</span></div><div class="v"><span data-f="temp">–</span><small>°C</small></div></div>
+        <div class="sensor"><div class="k"><span class="sd" data-s="vib"></span><span class="lbl">Vibration</span></div><div class="v"><span data-f="vib">–</span><small>mm/s</small></div></div>
+        <div class="sensor full"><div class="k"><span class="sd" data-s="pressure"></span><span class="lbl">Cooling pressure</span></div><div class="v"><span data-f="pressure">–</span><small>bar</small></div></div>` : "";
+    card.innerHTML = `
+      <div class="cstripe" data-stripe></div>
+      <div class="mcard-head">
+        <div>
+          <div class="name">${m.name}</div>
+          <div class="mid">${m.id}</div>
+        </div>
+        <span class="badge b-off mono-tag" data-run>—</span>
+      </div>
+      <div class="sensors">
+        <div class="sensor"><div class="k"><span class="sd" data-s="voltage"></span><span class="lbl">Voltage</span></div><div class="v"><span data-f="voltage">–</span><small>V</small></div></div>
+        <div class="sensor"><div class="k"><span class="sd" data-s="current"></span><span class="lbl">Current</span></div><div class="v"><span data-f="current">–</span><small>A</small></div></div>
+        ${thermalRows}
+      </div>`;
+    machinesEl.appendChild(card);
+    cardRefs[m.id]={ el:card, f:{}, sd:{} };
+    card.querySelectorAll("[data-f]").forEach(n=>cardRefs[m.id].f[n.dataset.f]=n);
+    card.querySelectorAll("[data-s]").forEach(n=>cardRefs[m.id].sd[n.dataset.s]=n);
+    cardRefs[m.id].run=card.querySelector("[data-run]");
+    cardRefs[m.id].stripe=card.querySelector("[data-stripe]");
+    // monitored tag on compressor-b
+    if (m.isCompB){ const t=card.querySelector(".mono-tag"); }
+  });
+
+  // eased display values, per machine+field
+  const disp = {};
+  MACHINES.forEach(m=>disp[m.id]={voltage:400,current:m.curLo,temp:54,vib:2,pressure:8});
+  let targets = {};
+
+  function computeTargets(){
+    const sc=SCEN[state.sc]; const out={};
+    MACHINES.forEach(m=>out[m.id]=reading(m,sc));
+    return out;
+  }
+
+  // ---- controls -----------------------------------------------------------
+  const potGrid=document.getElementById("pot-grid"),
+        potVib=document.getElementById("pot-vib"),
+        potTemp=document.getElementById("pot-temp");
+  potGrid.oninput=()=>{ state.gridPot=+potGrid.value; document.getElementById("s-grid-v").textContent=state.gridPot+" V"; refreshTargets(); };
+  potVib.oninput =()=>{ state.vibTrim=+potVib.value; document.getElementById("s-vib-v").textContent="+"+(state.vibTrim/100*8).toFixed(1); refreshTargets(); };
+  potTemp.oninput=()=>{ state.tempTrim=+potTemp.value; document.getElementById("s-temp-v").textContent="+"+(state.tempTrim/100*45).toFixed(1); refreshTargets(); };
+
+  function selectScenario(i){
+    state.sc=((i%SCEN.length)+SCEN.length)%SCEN.length;
+    [...pills.children].forEach((b,k)=>b.setAttribute("aria-pressed", k===state.sc?"true":"false"));
+    const sc=SCEN[state.sc];
+    // grid pot only meaningful in the "pot" scenarios
+    const potActive = sc.grid==="pot";
+    potGrid.disabled=!potActive;
+    document.getElementById("s-grid").classList.toggle("dim", !potActive);
+    document.getElementById("s-grid-hint").textContent = potActive
+      ? "Direct 0–420 V control in this scenario"
+      : "Overridden by scenario → " + sc.grid + " V";
+    document.getElementById("s-grid-v").textContent = (potActive?state.gridPot:sc.grid)+" V";
+    refreshTargets(); syncSelected();
+  }
+  document.getElementById("nextBtn").onclick=()=>selectScenario(state.sc+1);
+  document.getElementById("prevBtn").onclick=()=>selectScenario(state.sc-1);
+
+  function refreshTargets(){ targets=computeTargets(); }
+
+  // ---- selected machine payload ------------------------------------------
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+  function payloadHtml(m, r, sc){
+    const L=[];
+    L.push(`  <span class="jk">"machine_id"</span>: <span class="js">"${m.id}"</span>,`);
+    L.push(`  <span class="jk">"source"</span>: <span class="js">"WOKWI"</span>,`);
+    L.push(`  <span class="jk">"scenario"</span>: <span class="js">"${sc.key}"</span>,`);
+    L.push(`  <span class="jk">"voltage_v"</span>: <span class="jn">${r.voltage.toFixed(1)}</span>,`);
+    L.push(`  <span class="jk">"current_a"</span>: <span class="jn">${r.current.toFixed(1)}</span>,`);
+    if (m.thermal){
+      L.push(`  <span class="jk">"motor_temperature_c"</span>: <span class="jn">${r.temp.toFixed(1)}</span>,`);
+      L.push(`  <span class="jk">"bearing_vibration_mm_s"</span>: <span class="jn">${r.vib.toFixed(2)}</span>,`);
+      L.push(`  <span class="jk">"cooling_pressure_bar"</span>: <span class="jn">${r.pressure.toFixed(2)}</span>,`);
+    }
+    L.push(`  <span class="jk">"generator_on"</span>: <span class="jb">${sc.gen}</span>`);
+    return "{\n"+L.join("\n")+"\n}";
+  }
+
+  function syncSelected(){
+    MACHINES.forEach(m=>cardRefs[m.id].el.setAttribute("aria-selected", m.id===state.selected?"true":"false"));
+    document.getElementById("payload-for").textContent=state.selected;
+    const sc=SCEN[state.sc];
+    document.getElementById("backend-says").textContent=sc.backend;
+  }
+
+  // ---- render tick --------------------------------------------------------
+  const el=id=>document.getElementById(id);
+  function setBadge(node, cls, text){ node.className="badge "+cls; node.textContent=text; }
+
+  function paintStatic(){
+    const sc=SCEN[state.sc];
+    // node summary
+    el("node-scn").textContent=sc.label;
+    el("node-note").textContent=sc.nodeNote;
+    el("power-state").textContent = ({NORMAL:"NORMAL",EARLY_BEARING_DEGRADATION:"NORMAL",ADVANCED_BEARING_DEGRADATION:"NORMAL",UNDERVOLTAGE:"UNDERVOLTAGE",OUTAGE:"OUTAGE",POWER_RESTORED:"POWER_RESTORED",GENERATOR_MODE:"GENERATOR_MODE"})[sc.key];
+    el("power-note").textContent=sc.note;
+    const pstate=el("power-state").textContent;
+    setBadge(el("power-badge"), pstate==="NORMAL"?"b-ok":(pstate==="OUTAGE"?"b-crit":(pstate==="GENERATOR_MODE"?"b-gen":"b-warn")), pstate);
+    el("t-power").querySelector(".stripe").style.background = ({NORMAL:"var(--ok)",UNDERVOLTAGE:"var(--warn)",OUTAGE:"var(--crit)",POWER_RESTORED:"var(--warn)",GENERATOR_MODE:"var(--gen)"})[pstate];
+    // generator
+    setBadge(el("gen-badge"), sc.gen?"b-gen":"b-off", sc.gen?"ON":"OFF");
+    el("gen-state").textContent=sc.gen?"Running":"Standby";
+    el("gen-state").style.fontSize="20px"; el("gen-state").style.paddingTop="6px";
+    el("t-gen").querySelector(".stripe").style.background=sc.gen?"var(--gen)":"var(--off)";
+    // node badge stays teal-ish
+    setBadge(el("node-badge"),"b-gen","compressor-b"); el("node-badge").style.color="var(--accent)";
+    el("node-badge").style.borderColor="var(--accent)"; el("node-badge").style.background="var(--accent-soft)";
+    // LEDs mirror firmware
+    ["g","y","r","b"].forEach(c=>el("led-"+c).classList.remove("on"));
+    el("led-"+sc.led).classList.add("on");
+    if (sc.gen) el("led-b").classList.add("on"); // blue also with generator
+    // payload backend note
+    el("backend-says").textContent=sc.backend;
+  }
+
+  function frame(){
+    const sc=SCEN[state.sc];
+    // ease displayed values toward targets
+    MACHINES.forEach(m=>{
+      const t=targets[m.id]||reading(m,sc), d=disp[m.id];
+      const k=reduce?1:0.16;
+      ["voltage","current","temp","vib","pressure"].forEach(f=>{ if(t[f]!=null) d[f]+=((t[f])-d[f])*k; });
+      const ref=cardRefs[m.id];
+      const setF=(f,val,dp)=>{ if(ref.f[f]) ref.f[f].textContent=val.toFixed(dp); };
+      setF("voltage",d.voltage,0); setF("current",d.current,1);
+      if(m.thermal){ setF("temp",d.temp,1); setF("vib",d.vib,2); setF("pressure",d.pressure,2); }
+      // severities
+      const svs=[];
+      const put=(s,name)=>{ if(ref.sd[name]){ ref.sd[name].style.background=sevColor[s]; } svs.push(s); };
+      put(sev.voltage(d.voltage),"voltage");
+      put(t.running?sev.current(d.current,m):"off","current");
+      if(m.thermal){ put(t.running?sev.temp(d.temp):"off","temp"); put(t.running?sev.vib(d.vib):"off","vib"); put(sev.pressure(d.pressure),"pressure"); }
+      // running badge + stripe
+      if(t.running){ ref.run.className="badge b-ok mono-tag"; ref.run.textContent="RUNNING"; }
+      else { ref.run.className="badge b-off mono-tag"; ref.run.textContent="STOPPED"; }
+      const w = t.running ? worst(svs) : "off";
+      ref.stripe.style.background = sevColor[w];
+    });
+    // grid tile
+    const gv=disp[state.selected] ? disp["compressor-b"].voltage : 0;
+    const gridV=disp["compressor-b"].voltage;
+    el("grid-v").textContent=gridV.toFixed(0);
+    const gs=sev.voltage(gridV);
+    setBadge(el("grid-badge"), gs==="ok"?"b-ok":(gs==="warn"?"b-warn":"b-crit"),
+             gridV<10?"OUTAGE":(gridV<340?"LOW":(gridV<390?"SAG":"NOMINAL")));
+    el("t-grid").querySelector(".stripe").style.background=sevColor[gs];
+    // payload
+    const selM=MACHINES.find(x=>x.id===state.selected);
+    el("payload").innerHTML=payloadHtml(selM,(targets[state.selected]||reading(selM,sc)),sc);
+    requestAnimationFrame(frame);
+  }
+
+  // tick: new noisy targets on the firmware cadence
+  let tick=setInterval(()=>{ if(state.playing) refreshTargets(); }, 1200);
+  document.getElementById("playBtn").onclick=function(){
+    state.playing=!state.playing;
+    this.textContent = state.playing ? "⏸ Live" : "▶ Paused";
+  };
+  document.getElementById("themeBtn").onclick=function(){
+    const cur=document.documentElement.getAttribute("data-theme");
+    const next = cur==="dark"?"light":(cur==="light"?"dark":(matchMedia("(prefers-color-scheme: dark)").matches?"light":"dark"));
+    document.documentElement.setAttribute("data-theme",next);
+  };
+
+  // keyboard: arrows for scenario
+  addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight")selectScenario(state.sc+1);
+    else if(e.key==="ArrowLeft")selectScenario(state.sc-1);
+    else if(e.key>="0"&&e.key<="6")selectScenario(+e.key);
+  });
+
+  selectScenario(0); refreshTargets(); paintStatic();
+  setInterval(paintStatic, 300);
+  requestAnimationFrame(frame);
+})();
+</script>

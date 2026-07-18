@@ -4,20 +4,56 @@
   "editor": "wokwi",
   "parts": [
     { "type": "wokwi-esp32-devkit-v1", "id": "esp32", "top": 0, "left": 0, "attrs": {} },
-    { "type": "wokwi-potentiometer", "id": "pot_vib", "top": -180, "left": 250, "attrs": { "value": "0" } },
-    { "type": "wokwi-potentiometer", "id": "pot_temp", "top": -180, "left": 420, "attrs": { "value": "0" } }
+
+    { "type": "wokwi-potentiometer", "id": "pot_grid", "top": -200, "left": 230, "attrs": { "value": "0" } },
+    { "type": "wokwi-potentiometer", "id": "pot_vib",  "top": -200, "left": 390, "attrs": { "value": "0" } },
+    { "type": "wokwi-potentiometer", "id": "pot_temp", "top": -200, "left": 550, "attrs": { "value": "0" } },
+
+    { "type": "wokwi-pushbutton", "id": "btn_next", "top": 320, "left": 230, "attrs": { "color": "green", "label": "NEXT" } },
+    { "type": "wokwi-pushbutton", "id": "btn_prev", "top": 320, "left": 420, "attrs": { "color": "blue",  "label": "PREV" } },
+
+    { "type": "wokwi-led", "id": "led_g", "top": 150, "left": -130, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led_y", "top": 150, "left": -70,  "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "led_r", "top": 150, "left": -10,  "attrs": { "color": "red" } },
+    { "type": "wokwi-led", "id": "led_b", "top": 150, "left": 50,   "attrs": { "color": "blue" } },
+    { "type": "wokwi-resistor", "id": "r_g", "top": 90, "left": -130, "attrs": { "value": "330" } },
+    { "type": "wokwi-resistor", "id": "r_y", "top": 90, "left": -70,  "attrs": { "value": "330" } },
+    { "type": "wokwi-resistor", "id": "r_r", "top": 90, "left": -10,  "attrs": { "value": "330" } },
+    { "type": "wokwi-resistor", "id": "r_b", "top": 90, "left": 50,   "attrs": { "value": "330" } }
   ],
   "connections": [
     [ "esp32:TX0", "$serialMonitor:RX", "", [] ],
     [ "esp32:RX0", "$serialMonitor:TX", "", [] ],
 
+    [ "esp32:3V3", "pot_grid:VCC", "red", [ "v0" ] ],
     [ "esp32:3V3", "pot_vib:VCC", "red", [ "v0" ] ],
     [ "esp32:3V3", "pot_temp:VCC", "red", [ "v0" ] ],
+
+    [ "esp32:GND.1", "pot_grid:GND", "black", [ "v0" ] ],
     [ "esp32:GND.1", "pot_vib:GND", "black", [ "v0" ] ],
     [ "esp32:GND.1", "pot_temp:GND", "black", [ "v0" ] ],
+    [ "esp32:GND.2", "btn_next:2.l", "black", [ "v0" ] ],
+    [ "esp32:GND.2", "btn_prev:2.l", "black", [ "v0" ] ],
+    [ "esp32:GND.3", "led_g:C", "black", [ "v0" ] ],
+    [ "esp32:GND.3", "led_y:C", "black", [ "v0" ] ],
+    [ "esp32:GND.3", "led_r:C", "black", [ "v0" ] ],
+    [ "esp32:GND.3", "led_b:C", "black", [ "v0" ] ],
 
-    [ "esp32:D34", "pot_vib:SIG", "green", [ "v0" ] ],
-    [ "esp32:D35", "pot_temp:SIG", "green", [ "v0" ] ]
+    [ "esp32:D34", "pot_grid:SIG", "green", [ "v0" ] ],
+    [ "esp32:D35", "pot_vib:SIG", "green", [ "v0" ] ],
+    [ "esp32:D32", "pot_temp:SIG", "green", [ "v0" ] ],
+
+    [ "esp32:D18", "btn_next:1.l", "purple", [ "v0" ] ],
+    [ "esp32:D19", "btn_prev:1.l", "purple", [ "v0" ] ],
+
+    [ "esp32:D25", "r_g:1", "green", [ "v0" ] ],
+    [ "r_g:2", "led_g:A", "green", [ "v0" ] ],
+    [ "esp32:D26", "r_y:1", "gold", [ "v0" ] ],
+    [ "r_y:2", "led_y:A", "gold", [ "v0" ] ],
+    [ "esp32:D27", "r_r:1", "red", [ "v0" ] ],
+    [ "r_r:2", "led_r:A", "red", [ "v0" ] ],
+    [ "esp32:D14", "r_b:1", "blue", [ "v0" ] ],
+    [ "r_b:2", "led_b:A", "blue", [ "v0" ] ]
   ],
   "dependencies": {}
 }

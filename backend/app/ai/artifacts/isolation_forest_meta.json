@@ -1,0 +1,19 @@
+{
+  "model_version": "isolation-forest-v1",
+  "features": [
+    "voltage_v",
+    "current_a",
+    "motor_temperature_c",
+    "bearing_vibration_mm_s",
+    "cooling_pressure_bar"
+  ],
+  "random_state": 42,
+  "n_estimators": 200,
+  "trained_at": "2026-07-18T12:44:42.401765+00:00",
+  "training_rows": 6000,
+  "training_data": "/home/g700533/workspace-AI/Desktop/powershield_hackathon/backend/data/compressor_normal.csv",
+  "norm_median": 0.22164074784339996,
+  "norm_low": -0.03720074400882048,
+  "flag_threshold": 0.29271701638841907,
+  "note": "Trained on synthetic normal-operation data. Detects abnormal behaviour only; does not identify failure type. Synthetic results do not represent production performance."
+}

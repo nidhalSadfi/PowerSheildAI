@@ -15,7 +15,8 @@
     "simulator": "Simulator",
     "financial": "Financial Impact",
     "settings": "Settings",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "incidence": "Incidence"
   },
   "header": {
     "language": "Language",
@@ -371,5 +372,31 @@
     "modelAvailable": "Anomaly model available",
     "modelVersion": "Model version",
     "aboutText": "PowerShield AI is an industrial decision-support platform for predictive maintenance and safe recovery after power disturbances."
+  },
+  "incidence": {
+    "title": "Incidence",
+    "intro": "AI incident reports — generate a professional PDF, email it, and manage delivery. Decision support only; all values are simulated.",
+    "totalIncidents": "Incidents",
+    "criticalIncidents": "Critical",
+    "reportsGenerated": "Reports",
+    "recipient": "Email recipient",
+    "incidents": "AI incidents",
+    "noIncidents": "No incidents yet — run a scenario (degradation, outage, or a machine failure).",
+    "generateEmail": "Generate & Email report",
+    "working": "Working…",
+    "generating": "Generating PDF and emailing report…",
+    "emailedTo": "Report generated and emailed to {{to}}.",
+    "emailFailed": "Report saved. Email failed: {{detail}}",
+    "generatedOnly": "Report generated.",
+    "where": "Where",
+    "eta": "ETA",
+    "reports": "Reports",
+    "noReports": "No reports yet. Generate one from an incident above.",
+    "reportId": "ID",
+    "reportTitle": "Title",
+    "email": "Email",
+    "actionsCol": "Actions",
+    "download": "Download PDF",
+    "resend": "Resend"
   }
 }

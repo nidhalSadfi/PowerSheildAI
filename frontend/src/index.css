@@ -262,3 +262,12 @@ th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: 
   .grid-2, .grid-charts { grid-template-columns: 1fr; }
   .app-header { gap: 0.4rem; }
 }
+
+/* Incidence page */
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.row-gap { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.incident { border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.75rem 0.9rem; background: var(--bg-raised); display: flex; flex-direction: column; gap: 0.5rem; }
+.chip { font-size: 0.72rem; border: 1px solid var(--border); border-radius: 0.4rem; padding: 0.15rem 0.4rem; color: var(--muted); }
+.chip-action { color: var(--info); border-color: var(--info); }
+.field { display: flex; flex-direction: column; gap: 0.3rem; max-width: 360px; }
+.field input { padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--card); color: inherit; font: inherit; }

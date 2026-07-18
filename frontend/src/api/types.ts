@@ -286,3 +286,66 @@ export interface ApiHealth {
   model_version: string | null;
   timestamp: string;
 }
+
+export interface IncidentAction {
+  code: string;
+  machine_id?: string;
+  detail?: string;
+}
+
+export interface IncidentPrediction {
+  where?: string;
+  why?: string[];
+  eta_human?: string;
+  recommended_action?: string;
+  priority?: string;
+  estimated_cost_if_run_to_failure_tnd?: number;
+  estimated_cost_if_inspected_now_tnd?: number;
+  [key: string]: unknown;
+}
+
+export type IncidentSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
+
+export interface Incident {
+  id: number;
+  factory_id: string;
+  incident_type: string;
+  machine_id: string | null;
+  severity: IncidentSeverity;
+  status: string;
+  title: string;
+  root_cause_code: string | null;
+  summary: string;
+  evidence: Record<string, unknown>;
+  prediction: IncidentPrediction | null;
+  actions: IncidentAction[];
+  prevention: string[];
+  created_at: string;
+}
+
+export type EmailStatus = 'NOT_SENT' | 'SENT' | 'FAILED';
+
+export interface Report {
+  id: number;
+  factory_id: string;
+  incident_id: number | null;
+  title: string;
+  filename: string;
+  size_bytes: number;
+  created_at: string;
+  emailed_to: string | null;
+  emailed_at: string | null;
+  email_status: EmailStatus;
+  email_detail: string | null;
+  download_url: string;
+}
+
+export interface EmailResult {
+  ok: boolean;
+  detail: string;
+}
+
+export interface GenerateReportResponse {
+  report: Report;
+  email: EmailResult | null;
+}

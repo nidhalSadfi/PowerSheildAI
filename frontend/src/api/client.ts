@@ -3,6 +3,7 @@ import type {
   Machine, MachineHealth, PowerAsset, PowerAssetTelemetry, PowerEvent,
   PowerSource, PowerStatus, Recommendation, RecommendationStatus, RecoveryPlan,
   RestartRisk, RuleResult, Scenario, SimulationStatus, Telemetry, Trends,
+  Incident, Report, GenerateReportResponse, EmailResult,
 } from './types';
 
 const BASE = '/api';
@@ -83,4 +84,12 @@ export const api = {
   simulationScenario: (scenario: Scenario) =>
     post<SimulationStatus>('/simulation/scenario', { scenario }),
   simulationSpeed: (speed: number) => post<SimulationStatus>('/simulation/speed', { speed }),
+  incidents: (limit = 50) => get<Incident[]>(`/incidents?limit=${limit}`),
+  forecastIncident: (machineId: string) => post<Incident>(`/incidents/forecast/${machineId}`),
+  generateReport: (incidentId: number, recipient?: string, sendEmail = true) =>
+    post<GenerateReportResponse>(`/incidents/${incidentId}/report`, { recipient, send_email: sendEmail }),
+  reports: () => get<Report[]>('/reports'),
+  emailReport: (reportId: number, recipient?: string) =>
+    post<EmailResult>(`/reports/${reportId}/email`, { recipient }),
+  reportDownloadUrl: (reportId: number) => `/api/reports/${reportId}/download`,
 };

@@ -29,6 +29,7 @@ COMPRESSOR_COMPONENTS = [
 
 GRID_ASSET_ID = "grid-main"
 GENERATOR_ASSET_ID = "generator-main"
+UPS_ASSET_ID = "ups-main"
 
 
 def _seed_power_assets(db: Session) -> None:
@@ -48,6 +49,12 @@ def _seed_power_assets(db: Session) -> None:
             oil_pressure_bar=0.0, battery_voltage_v=25.6,
             runtime_hours=126.4, health_score=100.0,
         ))
+    if db.get(models.PowerAsset, UPS_ASSET_ID) is None:
+        db.add(models.PowerAsset(
+            id=UPS_ASSET_ID, factory_id=FACTORY_ID, name="UPS (Battery Bridge)",
+            asset_type="UPS", status="STANDBY", available=True,
+            voltage_v=0.0, frequency_hz=50.0, rated_power_kw=320.0,
+            current_load_kw=0.0, fuel_level_percent=100.0))  # fuel_level_percent = battery SoC %
     if db.get(models.PowerSourceStatus, FACTORY_ID) is None:
         db.add(models.PowerSourceStatus(factory_id=FACTORY_ID, active_source="GRID"))
 

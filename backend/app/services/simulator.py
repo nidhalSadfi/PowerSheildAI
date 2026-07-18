@@ -71,6 +71,10 @@ class Simulator:
         self.tick_count = 0
         self.scenario_tick_count = 0
         self.degradation_level = 0.0
+        self.degradation_target = "compressor-b"
+        self.locked_out: set[str] = set()
+        self.generator_powered: set[str] = set()  # machines the AI keeps on generator
+        self._ups_online = False
         self.sim_time = None  # advances by tick_interval_s per tick (stable slopes)
         self.rng = np.random.default_rng(self.seed)
         self.gen_rng = np.random.default_rng(self.seed + 1)  # separate stream
@@ -104,6 +108,12 @@ class Simulator:
     def set_speed(self, speed: float) -> None:
         self.speed = speed
 
+    def set_target(self, machine_id: str) -> None:
+        """Choose which compressor the degradation scenarios act on."""
+        if machine_id != self.degradation_target:
+            self.degradation_target = machine_id
+            self.degradation_level = 0.0
+
     # ------------------------------------------------------------- status
 
     def status(self) -> dict:
@@ -114,6 +124,9 @@ class Simulator:
             "tick_count": self.tick_count,
             "scenario_tick_count": self.scenario_tick_count,
             "degradation_level": round(self.degradation_level, 4),
+            "degradation_target": self.degradation_target,
+            "locked_out": sorted(self.locked_out),
+            "generator_powered": sorted(self.generator_powered),
             "tick_interval_s": self.tick_interval_s,
             "seed": self.seed,
         }
@@ -139,6 +152,13 @@ class Simulator:
         self._update_generator(db, gen, grid_ok)
         row = power_source.advance(db, "factory-1", grid_ok, gen,
                                    self.tick_interval_s, self.sim_time)
+        if get_settings().ups_enabled:
+            from app.services import ups as ups_service
+            self._ups_online = ups_service.advance(
+                db, ups_service.get_ups(db), grid_ok, gen_service.is_supplying(gen),
+                self.locked_out, self.tick_interval_s, self.sim_time)
+        else:
+            self._ups_online = False
 
         machines = list(db.execute(select(Machine)).scalars())
         self._apply_machine_status(db, machines, gen)
@@ -147,6 +167,11 @@ class Simulator:
             ingestion.process_telemetry(db, payload, commit=False)
 
         self._maybe_auto_analyze(db, row, gen, grid_ok)
+        try:
+            from app.services import incidents
+            incidents.evaluate(db, "factory-1", self, grid_ok, gen)
+        except Exception:
+            pass  # incident analysis must never break the simulation loop
         db.commit()
 
     # ------------------------------------------------------------- scenario hooks
@@ -256,6 +281,12 @@ class Simulator:
             from app.services import auto_recovery
             auto_recovery.run_analysis(db, "factory-1")
             self._analyzed_transition = marker
+            if get_settings().autonomous_actions:
+                from app.services.allocation import latest_plan
+                plan = latest_plan(db, "factory-1")
+                self.generator_powered = (
+                    {e["machine_id"] for e in plan.get("selected", [])}
+                    if plan else set())
 
     def _reset_power_assets(self, db: Session) -> None:
         gen = gen_service.get_generator(db)
@@ -274,6 +305,14 @@ class Simulator:
             gen.voltage_v = 0.0
             gen.frequency_hz = 0.0
             gen.last_failure_code = None
+        ups = db.get(PowerAsset, get_settings().ups.asset_id)
+        if ups is not None:
+            ups.status = "STANDBY"
+            ups.available = True
+            ups.voltage_v = 0.0
+            ups.current_load_kw = 0.0
+            ups.fuel_level_percent = get_settings().ups.initial_soc_pct
+        self._ups_online = False
         grid = power_source.get_grid(db)
         if grid is not None:
             grid.available = True
@@ -302,16 +341,26 @@ class Simulator:
             self.degradation_level = min(target, self.degradation_level + step)
 
     def _machine_running(self, machine: Machine, gen: PowerAsset | None) -> bool:
+        if machine.id in self.locked_out:
+            return False  # AI isolated this machine
         if self.scenario in GRID_DOWN_SCENARIOS:
-            # On backup power nothing auto-starts except emergency systems;
-            # operators act on the recovery plan (decision support only).
-            return machine.machine_type == "emergency" and gen_service.is_supplying(gen)
+            if self._ups_online:
+                return True  # UPS bridges the load until the generator takes over
+            if not gen_service.is_supplying(gen):
+                return False
+            # Autonomous mode: the AI keeps the recovery-plan-selected machines
+            # running on the generator (priority within capacity, unsafe held).
+            if get_settings().autonomous_actions and self.generator_powered:
+                return machine.id in self.generator_powered
+            # Decision-support default: only emergency systems auto-run.
+            return machine.machine_type == "emergency"
         return True
 
     def _apply_machine_status(self, db: Session, machines: list[Machine] | None = None,
                               gen: PowerAsset | None = None) -> None:
         machines = machines or list(db.execute(select(Machine)).scalars())
-        powered = self.scenario not in GRID_DOWN_SCENARIOS or gen_service.is_supplying(gen)
+        powered = (self.scenario not in GRID_DOWN_SCENARIOS
+                   or gen_service.is_supplying(gen) or self._ups_online)
         for m in machines:
             if self._machine_running(m, gen):
                 m.status = "RUNNING"
@@ -325,6 +374,8 @@ class Simulator:
         if self.scenario in GRID_DOWN_SCENARIOS:
             if gen_service.is_supplying(gen):
                 return float(np.clip(n(gen.voltage_v or 396, 1.5), 0, 460))
+            if self._ups_online:
+                return float(np.clip(n(get_settings().ups.nominal_voltage_v - 2, 1.0), 0, 460))
             return float(np.clip(abs(n(0.5, 0.5)), 0.0, 3.0))
         if self.scenario == ScenarioName.UNDERVOLTAGE:
             return float(np.clip(n(315, 8), 290, 338))
@@ -346,12 +397,12 @@ class Simulator:
 
         temp = vib = pres = None
         if machine.machine_type == "compressor":
-            d = self.degradation_level if machine.id == "compressor-b" else 0.0
+            d = self.degradation_level if machine.id == self.degradation_target else 0.0
             if running:
                 temp = 54 + d * 38 + float(n(0, 1.2))
                 vib = max(0.0, 2.15 + d * 6.5 + float(n(0, 0.12 + d * 0.25)))
                 pres = float(np.clip(n(8.0, 0.07), 7.6, 8.4))
-                if machine.id == "compressor-b":
+                if machine.id == self.degradation_target:
                     current *= 1.0 + d * 0.12
             else:
                 temp = 35 + float(abs(n(3, 2)))

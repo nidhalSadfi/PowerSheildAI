@@ -36,7 +36,7 @@ def reset(db: Session = Depends(get_db)):
     """Full demo reset: simulator state and all generated history."""
     for table in (models.TelemetryReading, models.PowerEvent,
                   models.Recommendation, models.RecoveryPlan,
-                  models.PowerAssetTelemetry):
+                  models.PowerAssetTelemetry, models.Incident):
         db.execute(delete(table))
     for machine in db.query(models.Machine).all():
         machine.status = "RUNNING"
@@ -48,6 +48,13 @@ def reset(db: Session = Depends(get_db)):
 @router.post("/scenario", response_model=schemas.SimulationStatusOut)
 def change_scenario(payload: schemas.ScenarioChangeIn):
     simulator.set_scenario(payload.scenario)
+    return _status()
+
+
+@router.post("/target", response_model=schemas.SimulationStatusOut)
+def change_target(payload: schemas.TargetChangeIn):
+    """Choose which compressor the degradation scenarios act on."""
+    simulator.set_target(payload.machine_id)
     return _status()
 
 

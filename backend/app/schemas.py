@@ -338,6 +338,9 @@ class SimulationStatusOut(BaseModel):
     tick_count: int
     scenario_tick_count: int
     degradation_level: float
+    degradation_target: str = "compressor-b"
+    locked_out: list[str] = []
+    generator_powered: list[str] = []
     tick_interval_s: float
     seed: int
 
@@ -348,6 +351,10 @@ class ScenarioChangeIn(BaseModel):
 
 class SpeedChangeIn(BaseModel):
     speed: float = Field(gt=0, le=60)
+
+
+class TargetChangeIn(BaseModel):
+    machine_id: str
 
 
 class SimulationStartIn(BaseModel):

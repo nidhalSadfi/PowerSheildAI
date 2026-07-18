@@ -15,7 +15,8 @@
     "simulator": "Simulateur",
     "financial": "Impact financier",
     "settings": "Paramètres",
-    "mainNavigation": "Navigation principale"
+    "mainNavigation": "Navigation principale",
+    "incidence": "Incidence"
   },
   "header": {
     "language": "Langue",
@@ -371,5 +372,31 @@
     "modelAvailable": "Modèle d’anomalie disponible",
     "modelVersion": "Version du modèle",
     "aboutText": "PowerShield AI est une plateforme industrielle d’aide à la décision pour la maintenance prédictive et la reprise sûre après des perturbations électriques."
+  },
+  "incidence": {
+    "title": "Incidence",
+    "intro": "Rapports d'incident IA — générez un PDF professionnel, envoyez-le par e-mail et gérez la livraison. Aide à la décision uniquement ; toutes les valeurs sont simulées.",
+    "totalIncidents": "Incidents",
+    "criticalIncidents": "Critiques",
+    "reportsGenerated": "Rapports",
+    "recipient": "Destinataire e-mail",
+    "incidents": "Incidents IA",
+    "noIncidents": "Aucun incident — lancez un scénario (dégradation, coupure ou panne machine).",
+    "generateEmail": "Générer et envoyer le rapport",
+    "working": "En cours…",
+    "generating": "Génération du PDF et envoi du rapport…",
+    "emailedTo": "Rapport généré et envoyé à {{to}}.",
+    "emailFailed": "Rapport enregistré. Échec de l'e-mail : {{detail}}",
+    "generatedOnly": "Rapport généré.",
+    "where": "Où",
+    "eta": "ETA",
+    "reports": "Rapports",
+    "noReports": "Aucun rapport. Générez-en un depuis un incident ci-dessus.",
+    "reportId": "ID",
+    "reportTitle": "Titre",
+    "email": "E-mail",
+    "actionsCol": "Actions",
+    "download": "Télécharger le PDF",
+    "resend": "Renvoyer"
   }
 }

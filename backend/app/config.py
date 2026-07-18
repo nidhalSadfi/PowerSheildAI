@@ -101,6 +101,17 @@ class GeneratorConfig(BaseModel):
     health_critical_below: float = 40.0
 
 
+class UpsConfig(BaseModel):
+    """Uninterruptible Power Supply — bridges the gap between grid loss and the
+    generator taking over, so the load never sees an interruption."""
+    asset_id: str = "ups-main"
+    nominal_voltage_v: float = 400.0
+    capacity_kwh: float = 5.0            # battery energy; sized to outlast a generator start
+    initial_soc_pct: float = 100.0
+    recharge_pct_per_min: float = 40.0   # recharge while grid or generator is present
+    min_soc_to_bridge_pct: float = 2.0
+
+
 class PowerSourceConfig(BaseModel):
     transfer_duration_s: float = 4.0       # TRANSFER_TO_* dwell time
     grid_stable_duration_s: float = 10.0   # sustained normal voltage before re-transfer
@@ -131,10 +142,31 @@ class Settings(BaseSettings):
     # never does. AUTO_EQUIPMENT_CONTROL exists to make that explicit.
     auto_recovery_analysis: bool = True
     auto_equipment_control: bool = False
+    # AI may autonomously act *inside the simulation* (isolate a failed machine,
+    # shed load to protect the generator). Off by default to preserve the
+    # decision-support invariant; enable for the demo with
+    # POWERSHIELD_AUTONOMOUS_ACTIONS=true. Real equipment is never touched either way.
+    autonomous_actions: bool = True
+
+    # Email / reporting. Secrets come from backend/.env (gitignored), never code.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""
+    mail_enabled: bool = False          # allow outbound email at all
+    alert_email_enabled: bool = False   # auto-email WARNING/CRITICAL incidents
+    alert_recipient: str = ""
+    reports_dir: Path = BASE_DIR / "data" / "reports"
+
+    # UPS battery bridge: carries the load during the grid-loss -> generator gap.
+    # On for the demo; the base power-model tests run with it off.
+    ups_enabled: bool = True
 
     rules: RuleThresholds = RuleThresholds()
     generator: GeneratorConfig = GeneratorConfig()
     power_source: PowerSourceConfig = PowerSourceConfig()
+    ups: UpsConfig = UpsConfig()
     trends: TrendConfig = TrendConfig()
     health: HealthConfig = HealthConfig()
     restart_risk: RestartRiskConfig = RestartRiskConfig()

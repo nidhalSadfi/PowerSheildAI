@@ -173,3 +173,42 @@ class RecoveryPlan(Base):
     factory_id: Mapped[str] = mapped_column(ForeignKey("factories.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     plan_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class Incident(Base):
+    """AI incident record: automated root-cause analysis / forecast plus the
+    autonomous (simulated) actions the engine took."""
+    __tablename__ = "incidents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    factory_id: Mapped[str] = mapped_column(ForeignKey("factories.id"), index=True)
+    incident_type: Mapped[str] = mapped_column(String, index=True)
+    machine_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    severity: Mapped[str] = mapped_column(String, default="WARNING")   # INFO|WARNING|CRITICAL
+    status: Mapped[str] = mapped_column(String, default="OPEN")        # OPEN|RESOLVED
+    title: Mapped[str] = mapped_column(String, default="")
+    root_cause_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    evidence: Mapped[dict] = mapped_column(JSON, default=dict)
+    prediction: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    actions: Mapped[list] = mapped_column(JSON, default=list)
+    prevention: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class Report(Base):
+    """A generated incident PDF report and its email delivery status."""
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    factory_id: Mapped[str] = mapped_column(String, index=True)
+    incident_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String, default="")
+    filename: Mapped[str] = mapped_column(String, default="")
+    path: Mapped[str] = mapped_column(String, default="")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    emailed_to: Mapped[str | None] = mapped_column(String, nullable=True)
+    emailed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    email_status: Mapped[str] = mapped_column(String, default="NOT_SENT")  # NOT_SENT|SENT|FAILED
+    email_detail: Mapped[str | None] = mapped_column(Text, nullable=True)

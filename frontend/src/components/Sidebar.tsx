@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 const LINKS = [
   { to: '/', key: 'dashboard' },
+  { to: '/incidence', key: 'incidence' },
   { to: '/factory', key: 'factory' },
   { to: '/machines/compressor-b', key: 'compressorB' },
   { to: '/power', key: 'power' },

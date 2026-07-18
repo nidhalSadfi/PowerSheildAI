@@ -4,7 +4,10 @@ from tests.conftest import run_ticks
 def test_power_assets_seeded(client):
     assets = client.get("/api/power-assets").json()
     by_id = {a["id"]: a for a in assets}
-    assert set(by_id) == {"grid-main", "generator-main"}
+    assert set(by_id) == {"grid-main", "generator-main", "ups-main"}
+    ups = by_id["ups-main"]
+    assert ups["asset_type"] == "UPS"
+    assert ups["fuel_level_percent"] == 100.0
     grid = by_id["grid-main"]
     assert grid["asset_type"] == "GRID"
     assert grid["available"] is True

@@ -9,6 +9,7 @@ import { PowerEventsPage } from './pages/PowerEventsPage';
 import { RecoveryPage } from './pages/RecoveryPage';
 import { SimulatorPage } from './pages/SimulatorPage';
 import { FinancialPage } from './pages/FinancialPage';
+import { IncidencePage } from './pages/IncidencePage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/factory" element={<FactoryPage />} />
             <Route path="/machines/:machineId" element={<MachineDetailsPage />} />
             <Route path="/power" element={<PowerEventsPage />} />
+            <Route path="/incidence" element={<IncidencePage />} />
             <Route path="/recovery" element={<RecoveryPage />} />
             <Route path="/simulator" element={<SimulatorPage />} />
             <Route path="/financial" element={<FinancialPage />} />

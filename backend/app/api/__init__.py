@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from app.api import (factories, machines, power, power_assets, recommendations,
-                     recovery, simulation, system, telemetry)
+from app.api import (factories, incidents, machines, power, power_assets,
+                     recommendations, recovery, reports, simulation, system, telemetry)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(system.router)
@@ -13,3 +13,5 @@ api_router.include_router(power.router)
 api_router.include_router(power_assets.router)
 api_router.include_router(recovery.router)
 api_router.include_router(recommendations.router)
+api_router.include_router(incidents.router)
+api_router.include_router(reports.router)

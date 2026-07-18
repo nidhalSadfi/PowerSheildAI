@@ -37,7 +37,7 @@
   .b-ok{color:var(--ok);background:var(--ok-soft);border-color:var(--ok)}.b-warn{color:var(--warn);background:var(--warn-soft);border-color:var(--warn)}
   .b-crit{color:var(--crit);background:var(--crit-soft);border-color:var(--crit)}.b-gen{color:var(--gen);background:var(--gen-soft);border-color:var(--gen)}.b-off{color:var(--off);border-color:var(--off)}
   .panelbox{background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:15px}
-  .bus{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .bus{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-bottom:14px}
   .tile{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:13px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
   .tile .cap{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .tile .big{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:26px;margin-top:7px;letter-spacing:-.02em}
@@ -68,6 +68,11 @@
   .kv:last-child{border-bottom:0}.kv .k{color:var(--ink-2)}.kv .v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
   .reasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .rc{font-family:var(--mono);font-size:10px;color:var(--ink-2);background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:3px 6px}
+  .note{font-size:12px;color:var(--ink-2);line-height:1.55}
+  .inc{border:1px solid var(--border);border-left:3px solid var(--off);border-radius:10px;padding:11px 13px;background:var(--panel-2)}
+  .inc.crit{border-left-color:var(--crit)}.inc.warn{border-left-color:var(--warn)}
+  .inc-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+  select.spd{padding:5px 8px}
   #offline{display:none;background:var(--crit-soft);color:var(--crit);border:1px solid var(--crit);border-radius:10px;padding:10px 13px;margin-bottom:12px;font-size:13px}
   @media (max-width:900px){.bus,.machines{grid-template-columns:repeat(2,1fr)}.lower{grid-template-columns:1fr}}
   @media (max-width:560px){.bus,.machines{grid-template-columns:1fr}}
@@ -96,6 +101,10 @@
         <button class="spd" data-spd="1" aria-pressed="true">×1</button>
         <button class="spd" data-spd="5">×5</button>
         <button class="spd" data-spd="10">×10</button>
+        <button class="spd" data-spd="30">×30</button>
+        <span class="lbl" style="margin-left:6px">Degrade</span>
+        <select id="targetSel" class="spd" aria-label="Degradation target compressor"></select>
+        <button class="btn" id="forecastBtn">◔ Forecast now</button>
       </div>
     </div>
     <div class="scen" id="scenPills"></div>
@@ -105,14 +114,23 @@
     <div class="tile" id="t-power"><div class="stripe"></div><div class="cap"><span class="lbl">Power state</span><span class="badge b-off" id="power-badge">—</span></div><div class="big" style="font-size:18px;padding-top:6px" id="power-state">—</div><div class="sub" id="power-sub">bus —</div></div>
     <div class="tile" id="t-grid"><div class="stripe"></div><div class="cap"><span class="lbl">Bus voltage</span><span class="badge b-off" id="grid-badge">—</span></div><div class="big"><span id="grid-v">–</span><small>V</small></div><div class="sub">shared factory bus</div></div>
     <div class="tile" id="t-gen"><div class="stripe"></div><div class="cap"><span class="lbl">Generator</span><span class="badge b-off" id="gen-badge">—</span></div><div class="big" style="font-size:18px;padding-top:6px" id="gen-state">—</div><div class="sub" id="gen-sub">fuel — · load —</div></div>
-    <div class="tile" id="t-node"><div class="stripe" style="background:var(--accent)"></div><div class="cap"><span class="lbl">Compressor B decision</span><span class="badge" id="node-badge" style="color:var(--accent);border-color:var(--accent);background:var(--accent-soft)">—</span></div><div class="big" style="font-size:16px;padding-top:6px" id="node-decision">—</div><div class="sub" id="node-sub">health — · risk —</div></div>
+    <div class="tile" id="t-ups"><div class="stripe"></div><div class="cap"><span class="lbl">UPS (battery bridge)</span><span class="badge b-off" id="ups-badge">—</span></div><div class="big" id="ups-soc" style="font-size:22px;padding-top:6px">–<small>%</small></div><div class="sub" id="ups-sub">bridges outage → generator</div></div>
+    <div class="tile" id="t-node"><div class="stripe" style="background:var(--accent)"></div><div class="cap"><span class="lbl">Target decision</span><span class="badge" id="node-badge" style="color:var(--accent);border-color:var(--accent);background:var(--accent-soft)">—</span></div><div class="big" style="font-size:16px;padding-top:6px" id="node-decision">—</div><div class="sub" id="node-sub">health — · risk —</div></div>
   </section>
 
   <section class="machines" id="machines"></section>
 
+  <section class="panelbox" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2 class="sec" style="margin:0">AI incidents &amp; autonomous actions</h2>
+      <span class="lbl" id="inc-count"></span>
+    </div>
+    <div id="incidents" style="display:flex;flex-direction:column;gap:10px;margin-top:12px"></div>
+  </section>
+
   <section class="lower">
     <div class="panelbox">
-      <h2 class="sec">Compressor B — backend analysis</h2>
+      <h2 class="sec">Target compressor — backend analysis</h2>
       <div id="cb-kv"></div>
       <div class="reasons" id="cb-reasons"></div>
     </div>
@@ -174,9 +192,38 @@
     });
   }
 
-  function render(status,power,machines,latest,health,risk,assets){
+  function buildTargetSel(machines,tgt){
+    var sel=$("targetSel"); sel.innerHTML="";
+    machines.filter(function(m){return m.machine_type==="compressor";}).forEach(function(m){
+      var o=document.createElement("option");o.value=m.id;o.textContent=(m.name||m.id);sel.appendChild(o);});
+    sel.value=tgt;
+    sel.onchange=function(){ ctrl("target",{machine_id:sel.value}); };
+    $("forecastBtn").onclick=function(){ fetch("/api/incidents/forecast/"+sel.value,{method:"POST"}).then(poll); };
+  }
+  function renderIncidents(list){
+    var host=$("incidents"); $("inc-count").textContent=(list?list.length:0)+" total";
+    if(!list||!list.length){host.innerHTML='<div class="note">No incidents yet — start ADVANCED degradation, an OUTAGE, or a machine failure and the AI reports here.</div>';return;}
+    host.innerHTML=list.slice(0,12).map(function(i){
+      var cls=i.severity==="CRITICAL"?"crit":(i.severity==="WARNING"?"warn":"");
+      var sev=i.severity==="CRITICAL"?"b-crit":(i.severity==="WARNING"?"b-warn":"b-off");
+      var acts=(i.actions||[]).map(function(a){return '<span class="rc" style="border-color:var(--gen);color:var(--gen)">⚡ '+a.code+(a.machine_id?(" · "+a.machine_id):"")+'</span>';}).join("");
+      var prev=(i.prevention||[]).map(function(p){return '<span class="rc">'+p+'</span>';}).join("");
+      var pred="";
+      if(i.prediction){var p=i.prediction;
+        pred='<div class="note" style="margin-top:6px">where <b>'+p.where+'</b> · when <b>'+p.eta_human+'</b> · action <b>'+p.recommended_action+'</b> (priority '+p.priority+') · cost if run-to-failure <b>'+Math.round(p.estimated_cost_if_run_to_failure_tnd).toLocaleString()+' TND</b></div>';}
+      return '<div class="inc '+cls+'"><div class="inc-head"><span class="badge '+sev+'">'+i.severity+'</span><b>'+i.title+'</b>'+
+        (i.root_cause_code?'<span class="rc">'+i.root_cause_code+'</span>':'')+(i.machine_id?'<span class="mid" style="font-family:var(--mono);font-size:10.5px;color:var(--ink-3)">'+i.machine_id+'</span>':'')+'</div>'+
+        '<div class="note" style="margin-top:5px">'+i.summary+'</div>'+pred+
+        (acts?'<div class="reasons" style="margin-top:7px">'+acts+'</div>':'')+
+        (prev?'<div class="reasons" style="margin-top:5px">'+prev+'</div>':'')+'</div>';
+    }).join("");
+  }
+
+  function render(status,power,machines,latest,health,risk,assets,incidents,tgt){
+    tgt=tgt||status.degradation_target||"compressor-b";
     $("offline").style.display="none";
-    if(!built){buildScen();buildMachines(machines);built=true;}
+    if(!built){buildScen();buildMachines(machines);buildTargetSel(machines,tgt);built=true;}
+    if($("targetSel").value!==tgt)$("targetSel").value=tgt;
     // sim + scenario controls
     curRunning=status.running; curScenario=status.scenario; curSpeed=status.speed;
     setBadge($("sim-badge"),status.running?"b-ok":"b-off",status.running?("SIM RUNNING · tick "+status.tick_count):"SIM PAUSED");
@@ -201,12 +248,20 @@
     $("gen-state").textContent=gen?(genRun?"Running":(gen.status||"Standby")):"—";
     $("gen-sub").textContent=gen?("fuel "+(gen.fuel_level_percent!=null?gen.fuel_level_percent.toFixed(0)+"%":"—")+" · load "+(gen.current_load_kw!=null?gen.current_load_kw.toFixed(0)+" kW":"—")):"fuel — · load —";
     $("t-gen").querySelector(".stripe").style.background=genRun?"var(--gen)":"var(--off)";
+    var ups=null; (assets||[]).forEach(function(a){if(a.asset_type==="UPS")ups=a;});
+    var onBat=ups&&ups.status==="ON_BATTERY";
+    var upsSoc=ups&&ups.fuel_level_percent!=null?ups.fuel_level_percent:null;
+    var upsTone=onBat?"b-gen":(ups&&ups.status==="DEPLETED"?"b-crit":(ups&&ups.status==="CHARGING"?"b-warn":"b-ok"));
+    setBadge($("ups-badge"),upsTone,ups?ups.status:"—");
+    $("ups-soc").innerHTML=(upsSoc!=null?upsSoc.toFixed(0):"–")+'<small>%</small>';
+    $("ups-sub").textContent=onBat?("carrying "+(ups.current_load_kw!=null?ups.current_load_kw.toFixed(0)+" kW":"load")+" — bridging"):"bridges outage → generator";
+    $("t-ups").querySelector(".stripe").style.background=onBat?"var(--gen)":(ups&&ups.status==="DEPLETED"?"var(--crit)":(ups&&ups.status==="CHARGING"?"var(--warn)":"var(--ok)"));
     // compressor-b decision
-    var cbH=null; machines.forEach(function(m,idx){if(m.id==="compressor-b")cbH=health[idx];});
+    var cbH=null; machines.forEach(function(m,idx){if(m.id===tgt)cbH=health[idx];});
     if(risk){
       setBadge($("node-badge"),risk.decision_code==="SAFE_TO_RESTART"?"b-ok":(risk.decision_code==="BLOCKED"?"b-crit":"b-warn"),"risk "+risk.risk_score.toFixed(0));
       $("node-decision").textContent=risk.decision_code;
-      $("node-sub").textContent="health "+(risk.inputs?risk.inputs.machine_health.toFixed(0):"—")+" · anomaly "+(risk.inputs?risk.inputs.anomaly_score.toFixed(2):"—");
+      $("node-sub").textContent=tgt+" · health "+(risk.inputs?risk.inputs.machine_health.toFixed(0):"—")+" · anomaly "+(risk.inputs?risk.inputs.anomaly_score.toFixed(2):"—");
       $("t-node").querySelector(".stripe").style.background=risk.decision_code==="SAFE_TO_RESTART"?"var(--ok)":(risk.decision_code==="BLOCKED"?"var(--crit)":"var(--warn)");
       // detail panel
       var inp=risk.inputs||{};
@@ -242,20 +297,23 @@
     if(ps==="OUTAGE"||cbScore<45)$("led-r").classList.add("on");
     else if(ps==="UNDERVOLTAGE"||cbScore<75)$("led-y").classList.add("on");
     else $("led-g").classList.add("on");
+    renderIncidents(incidents);
   }
   function row(k,v){return '<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';}
 
   function poll(){
     Promise.all([
       j("/api/simulation/status"), j("/api/power/current"), j("/api/machines"),
-      j("/api/machines/compressor-b/restart-risk").catch(function(){return null;}),
-      j("/api/power-assets").catch(function(){return [];})
+      j("/api/power-assets").catch(function(){return [];}),
+      j("/api/incidents").catch(function(){return [];})
     ]).then(function(base){
-      var status=base[0],power=base[1],machines=base[2],risk=base[3],assets=base[4];
+      var status=base[0],power=base[1],machines=base[2],assets=base[3],incidents=base[4];
+      var tgt=status.degradation_target||"compressor-b";
       return Promise.all([
+        j("/api/machines/"+tgt+"/restart-risk").catch(function(){return null;}),
         Promise.all(machines.map(function(m){return j("/api/machines/"+m.id+"/telemetry/latest").catch(function(){return {};});})),
         Promise.all(machines.map(function(m){return j("/api/machines/"+m.id+"/health").catch(function(){return {};});}))
-      ]).then(function(more){ render(status,power,machines,more[0],more[1],risk,assets); });
+      ]).then(function(more){ render(status,power,machines,more[1],more[2],more[0],assets,incidents,tgt); });
     }).catch(function(){ $("offline").style.display="block"; setBadge($("backend-badge"),"b-crit","BACKEND DOWN"); });
   }
 
@@ -264,6 +322,8 @@
   document.querySelectorAll(".spd").forEach(function(b){b.onclick=function(){ctrl("speed",{speed:+b.getAttribute("data-spd")});};});
   $("themeBtn").onclick=function(){var c=document.documentElement.getAttribute("data-theme");document.documentElement.setAttribute("data-theme",c==="dark"?"light":(c==="light"?"dark":(matchMedia("(prefers-color-scheme: dark)").matches?"light":"dark")));};
   document.addEventListener("keydown",function(e){if(e.key>="1"&&e.key<="7"){var s=SCEN[+e.key-1];if(s)ctrl("scenario",{scenario:s[0]});}});
+
+
 
   poll(); setInterval(poll,1500);
 })();

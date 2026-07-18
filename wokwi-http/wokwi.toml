@@ -1,0 +1,15 @@
+# Wokwi for VS Code configuration.
+#
+# Build first with PlatformIO (produces the firmware this file points at):
+#     pio run
+# Then start the Wokwi Private IoT Gateway so the sim can reach your LAN:
+#     wokwigw
+# Then in VS Code:  F1 -> "Wokwi: Start Simulator"
+#
+# Do NOT use wokwi.com in the browser for this project — it cannot reach a
+# private LAN address (see README.md).
+
+[wokwi]
+version = 1
+firmware = ".pio/build/esp32dev/firmware.bin"
+elf = ".pio/build/esp32dev/firmware.elf"

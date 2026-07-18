@@ -1,0 +1,18 @@
+# Wokwi for VS Code configuration.
+#
+# This file is only needed if you run the simulation from the VS Code Wokwi
+# extension (which needs a compiled firmware binary). Build it first with
+# PlatformIO:
+#
+#     pio run                      # produces .pio/build/esp32dev/firmware.*
+#
+# then press F1 -> "Wokwi: Start Simulator".
+#
+# If you instead use the online simulator at https://wokwi.com you do NOT need
+# this file at all — just paste diagram.json + sketch.ino and add the libraries
+# from libraries.txt. See README.md.
+
+[wokwi]
+version = 1
+firmware = ".pio/build/esp32dev/firmware.bin"
+elf = ".pio/build/esp32dev/firmware.elf"

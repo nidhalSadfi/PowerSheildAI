@@ -1,0 +1,2 @@
+# No external Arduino libraries required.
+# WiFi.h and HTTPClient.h are part of the ESP32 Arduino core.

@@ -1,0 +1,7 @@
+# Arduino libraries required by sketch.ino
+# (Wokwi's library manager resolves transitive dependencies automatically.)
+PubSubClient
+DHT sensor library
+Adafruit Unified Sensor
+Adafruit MPU6050
+Adafruit BusIO

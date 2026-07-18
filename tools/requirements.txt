@@ -1,0 +1,5 @@
+# The test tools in this folder (mqtt_listen.py, mock_esp32_publisher.py) need
+# NOTHING beyond Python 3 — they use the bundled mqtt_mini.py client.
+#
+# For the real FastAPI backend MQTT subscriber (Phase 7), use paho-mqtt:
+paho-mqtt>=2.0

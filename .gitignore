@@ -1,0 +1,18 @@
+# PlatformIO / Wokwi build output
+.pio/
+wokwi/.pio/
+*.elf
+*.bin
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Env / secrets
+.env
+
+# OS / editor
+.DS_Store
+.vscode/

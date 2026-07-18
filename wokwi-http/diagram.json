@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "author": "PowerShield AI",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp32", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot_vib", "top": -180, "left": 250, "attrs": { "value": "0" } },
+    { "type": "wokwi-potentiometer", "id": "pot_temp", "top": -180, "left": 420, "attrs": { "value": "0" } }
+  ],
+  "connections": [
+    [ "esp32:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp32:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "esp32:3V3", "pot_vib:VCC", "red", [ "v0" ] ],
+    [ "esp32:3V3", "pot_temp:VCC", "red", [ "v0" ] ],
+    [ "esp32:GND.1", "pot_vib:GND", "black", [ "v0" ] ],
+    [ "esp32:GND.1", "pot_temp:GND", "black", [ "v0" ] ],
+
+    [ "esp32:D34", "pot_vib:SIG", "green", [ "v0" ] ],
+    [ "esp32:D35", "pot_temp:SIG", "green", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
